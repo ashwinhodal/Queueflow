@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QueueFlow Customer Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script><style>
+:root{font-family:Inter,Arial,sans-serif;color:#111;background:#f7f7f7}*{box-sizing:border-box}body{margin:0}
+header{background:#fff;border-bottom:1px solid #ddd;padding:15px max(18px,calc((100% - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:850;font-size:20px}.pill{font-size:11px;background:#eee;border-radius:20px;padding:5px 9px;white-space:nowrap}
+main{max-width:980px;margin:28px auto;padding:0 18px}.hero{margin-bottom:22px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:#777;font-weight:800}
+.hero h1{font-size:clamp(30px,5vw,42px);margin:8px 0;line-height:1.1}.muted{color:#777}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:white;border:1px solid #ddd;border-radius:14px;padding:21px;margin-bottom:16px}.card h2{font-size:18px;margin:0 0 6px}.sub{font-size:13px;color:#777;margin:0 0 16px}
+.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.field input,.field select{width:100%;height:44px;border:1px solid #bbb;border-radius:8px;padding:0 11px;background:white;color:#111;font:inherit}
+button{cursor:pointer;border:1px solid #111;border-radius:8px;padding:11px 14px;background:#111;color:white;font-weight:700}
+button.secondary{background:white;color:#111;border-color:#bbb}button:disabled{opacity:.45;cursor:not-allowed}.wide{width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f2f2f2;padding:12px;border-radius:8px}.stat strong{display:block;font-size:25px}.stat span{font-size:10px;color:#777}
+.list{border-top:1px solid #eee}.item{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #eee}.item small{display:block;color:#777}
+.notice{font-size:13px;background:#f2f2f2;padding:11px;border-radius:8px;color:#555;margin-top:13px}.now{background:#111;color:white;border-radius:10px;padding:16px;margin:14px 0}
+.now strong{display:block;font-size:38px}.toast{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 17px;border-radius:8px;max-width:90vw;z-index:5}
+.toast.show{display:block}.hidden{display:none!important}.empty{padding:18px;text-align:center;color:#888;font-size:13px}
+footer{max-width:980px;margin:0 auto;padding:0 18px 24px;color:#888;font-size:12px}a{color:#444}
+@media(max-width:700px){.grid{grid-template-columns:1fr}header{padding:14px 18px}}
+
+/* Visual refresh: original monochrome palette */
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.5}
+header{padding-top:20px;padding-bottom:20px}.brand{letter-spacing:-.7px}.brand .pill{margin-left:8px;vertical-align:middle;letter-spacing:0;font-weight:600}
+main{margin:48px auto 24px}.hero{margin-bottom:32px}.hero h1{font-size:clamp(34px,6vw,54px);letter-spacing:-.045em;font-weight:800}.hero p{margin:12px 0 0}.eyebrow{letter-spacing:2px}
+.grid{gap:22px;align-items:start}.card{padding:26px;border-radius:20px;box-shadow:0 4px 18px #11111108}.card h2{font-size:21px;letter-spacing:-.5px}.sub{line-height:1.6}
+.field{margin:18px 0}.field input,.field select{height:49px;border-radius:10px}.field input:focus,.field select:focus{outline:2px solid #111;outline-offset:2px}
+button{min-height:44px;border-radius:10px;font:inherit;font-size:14px;font-weight:700;transition:background .15s,transform .15s}button:not(:disabled):hover{background:#444}button.secondary:not(:disabled):hover{background:#eee}button:focus-visible,a:focus-visible{outline:2px solid #777;outline-offset:3px}button:not(:disabled):active{transform:translateY(1px)}
+.stats{gap:9px}.stat{padding:15px 10px;border-radius:12px;min-width:0}.stat strong{font-size:clamp(18px,3vw,28px);overflow-wrap:anywhere;letter-spacing:-1px}.stat span{font-weight:650;letter-spacing:.35px}.item{align-items:center;padding:15px 2px}.item>div{min-width:0;overflow-wrap:anywhere}.notice{border-radius:12px;padding:15px}.now{border-radius:15px;padding:23px}.now strong{font-size:48px;letter-spacing:-2px}.now span{font-size:11px;letter-spacing:1.5px}.toast{box-shadow:0 6px 24px #11111122}.call-specific{flex-shrink:0;min-height:38px;padding:8px 12px;font-size:12px}#login{max-width:480px;margin:0 auto 24px}#myticket{padding:22px;text-align:center}#mytoken{display:block;letter-spacing:-1px}footer{line-height:1.6}
+@media(max-width:700px){main{margin-top:28px}.hero{margin-bottom:24px}.card{padding:19px;margin-bottom:0}.grid{gap:16px}footer{margin-top:24px}header{padding:15px 18px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style></head>
+<body>
+<header><div class="brand">◼ QueueFlow <span class="pill">Customer</span></div></header>
+<main>
+  <div class="hero"><div class="eyebrow">QR QUEUE MANAGEMENT</div><h1>Join the queue.<br>Skip the line.</h1>
+  <p class="muted">Create a token and track its status on this device.</p></div>
+  <div class="grid">
+    <section class="card">
+      <div id="joinform">
+        <h2>Get a token</h2><p class="sub">Enter your name to join the queue.</p>
+        <div class="field"><label for="name">YOUR NAME</label><input id="name" maxlength="50" autocomplete="name" placeholder="Name"></div>
+        <div class="field"><label for="service">SERVICE</label><select id="service"><option>General Enquiry</option><option>Billing</option><option>Customer Support</option></select></div>
+        <button class="wide" id="join">Generate token</button>
+      </div>
+      <div id="myticket" class="notice hidden">
+        <b id="mytoken" style="font-size:32px"></b>
+        <div id="mystatus"></div>
+        <p id="myposition"></p>
+        <button class="secondary wide" id="cancel">Cancel my waiting token</button>
+      </div>
+      <p id="device-note" class="notice">Keep this browser tab or device so you can view your token. Only your cancellation code is saved on this device.</p>
+    </section>
+    <section class="card"><h2>Queue status</h2><p class="sub">Updates automatically.</p>
+      <div class="stats"><div class="stat"><strong id="waiting">0</strong><span>WAITING</span></div><div class="stat"><strong id="serving">—</strong><span>NOW SERVING</span></div><div class="stat"><strong id="completed">0</strong><span>COMPLETED</span></div></div>
+      <div class="list" id="queue" style="margin-top:14px"><div class="empty">Loading queue…</div></div>
+    </section>
+  </div>
+</main><footer>QueueFlow customer portal · Staff operations are not available on this page.</footer>
+<div class="toast" id="toast"></div><script>
+(()=> {
+ const cfg=window.QUEUEFLOW_CONFIG;
+ const sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);
+ const $=id=>document.getElementById(id);
+ let myId=localStorage.getItem('qf_ticket_id')||null;
+ let lastStatus=null;
+ let refreshBusy=false;
+ let audioCtx=null;
+
+ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2800);}
+ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+ function unlockAudio(){
+   try{
+     const Ctx=window.AudioContext||window.webkitAudioContext;
+     if(!Ctx)return;
+     if(!audioCtx)audioCtx=new Ctx();
+     if(audioCtx.state==='suspended')audioCtx.resume();
+   }catch(_){}
+ }
+
+ function playCallSound(){
+   try{
+     unlockAudio();
+     if(!audioCtx)return;
+     const now=audioCtx.currentTime;
+     const notes=[659.25,880]; // E5 then A5 chime
+     notes.forEach((freq,idx)=>{
+       const osc=audioCtx.createOscillator();
+       const gain=audioCtx.createGain();
+       osc.type='sine';
+       osc.frequency.setValueAtTime(freq,now+idx*0.18);
+       gain.gain.setValueAtTime(0.001,now+idx*0.18);
+       gain.gain.exponentialRampToValueAtTime(0.18,now+idx*0.18+0.03);
+       gain.gain.exponentialRampToValueAtTime(0.0001,now+idx*0.18+0.42);
+       osc.connect(gain);
+       gain.connect(audioCtx.destination);
+       osc.start(now+idx*0.18);
+       osc.stop(now+idx*0.18+0.45);
+     });
+   }catch(_){}
+ }
+
+ function showJoinForm(){
+   $('joinform').classList.remove('hidden');
+   $('myticket').classList.add('hidden');
+ }
+
+ function showActiveTicket(){
+   $('joinform').classList.add('hidden');
+   $('myticket').classList.remove('hidden');
+ }
+
+ function clearSavedTicket(){
+   if(myId)localStorage.removeItem('qf_cancel_code_'+myId);
+   localStorage.removeItem('qf_ticket_id');
+   myId=null;
+   lastStatus=null;
+ }
+
+ async function refresh(){
+   if(refreshBusy)return; refreshBusy=true;
+   const services=await sb.from('queue_services').select('name').eq('active',true).order('name');
+   if(!services.error){const select=$('service'), previous=select.value;select.replaceChildren(...services.data.map(x=>new Option(x.name,x.name)));if(services.data.some(x=>x.name===previous))select.value=previous;$('join').disabled=!services.data.length;}
+   const {data,error}=await sb.from('queue_public').select('id,token_number,service,status,created_at').order('created_at');
+   refreshBusy=false;
+   if(error){$('queue').innerHTML='<div class="empty">Could not load queue. Check Supabase setup.</div>';return;}
+   const list=data||[],waiting=list.filter(t=>t.status==='waiting'),serving=list.find(t=>t.status==='serving'),completed=list.filter(t=>t.status==='completed');
+   $('waiting').textContent=waiting.length;$('serving').textContent=serving?serving.token_number:'—';$('completed').textContent=completed.length;
+   $('queue').innerHTML=waiting.length?waiting.map(t=>`<div class="item"><div><b>${esc(t.token_number)}</b><small>${esc(t.service)}</small></div><span class="pill">WAITING</span></div>`).join(''):'<div class="empty">No customers waiting.</div>';
+
+   if(!myId){
+     showJoinForm();
+     return;
+   }
+
+   const mine=list.find(t=>t.id===myId);
+   if(!mine || mine.status==='completed' || mine.status==='cancelled'){
+     clearSavedTicket();
+     showJoinForm();
+     return;
+   }
+
+   showActiveTicket();
+   $('mytoken').textContent=mine.token_number;
+   $('mystatus').textContent='Status: '+mine.status.toUpperCase();
+   const ahead=waiting.filter(t=>new Date(t.created_at)<new Date(mine.created_at)).length;
+   $('myposition').textContent=mine.status==='waiting'?`Position in queue: ${ahead+1}`:
+     'It is your turn. Please go to the counter.';
+   $('cancel').disabled=mine.status!=='waiting';
+
+   if(mine.status==='serving' && lastStatus!=='serving'){
+     playCallSound();
+     toast('Your token '+mine.token_number+' is now being called!');
+   }
+   lastStatus=mine.status;
+ }
+
+ $('join').onclick=async()=>{
+   unlockAudio();
+   const name=$('name').value.trim();if(!name){toast('Please enter your name.');return;}
+   $('join').disabled=true;
+   const service=$('service').value;
+   const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+   const {data,error}=await sb.rpc('customer_create_ticket',{p_name:name,p_service:service,p_cancel_code:code});
+   $('join').disabled=false;
+   if(error){toast(error.message);return;}
+   const row=Array.isArray(data)?data[0]:data;
+   myId=row.ticket_id;
+   lastStatus='waiting';
+   localStorage.setItem('qf_ticket_id',myId);
+   localStorage.setItem('qf_cancel_code_'+myId,code);
+   $('name').value='';
+   toast('Token created: '+row.token_number);
+   await refresh();
+ };
+
+ $('cancel').onclick=async()=>{
+   if(!myId)return;
+   const code=localStorage.getItem('qf_cancel_code_'+myId);
+   if(!code){toast('Cancellation code is not on this device.');return;}
+   $('cancel').disabled=true;
+   const {error}=await sb.rpc('cancel_ticket',{p_ticket_id:myId,p_cancel_code:code});
+   $('cancel').disabled=false;
+   if(error){toast(error.message);return;}
+   clearSavedTicket();
+   showJoinForm();
+   toast('Token cancelled');
+   await refresh();
+ };
+
+ refresh();setInterval(refresh,5000);
+})();
+</script></body></html>

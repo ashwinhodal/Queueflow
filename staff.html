@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QueueFlow Staff Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script><style>
+:root{font-family:Inter,Arial,sans-serif;color:#111;background:#f7f7f7}*{box-sizing:border-box}body{margin:0}
+header{background:#fff;border-bottom:1px solid #ddd;padding:15px max(18px,calc((100% - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-weight:850;font-size:20px}.pill{font-size:11px;background:#eee;border-radius:20px;padding:5px 9px;white-space:nowrap}
+main{max-width:980px;margin:28px auto;padding:0 18px}.hero{margin-bottom:22px}.eyebrow{font-size:11px;letter-spacing:1.5px;color:#777;font-weight:800}
+.hero h1{font-size:clamp(30px,5vw,42px);margin:8px 0;line-height:1.1}.muted{color:#777}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:white;border:1px solid #ddd;border-radius:14px;padding:21px;margin-bottom:16px}.card h2{font-size:18px;margin:0 0 6px}.sub{font-size:13px;color:#777;margin:0 0 16px}
+.field{margin:13px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px}
+.field input,.field select{width:100%;height:44px;border:1px solid #bbb;border-radius:8px;padding:0 11px;background:white;color:#111;font:inherit}
+button{cursor:pointer;border:1px solid #111;border-radius:8px;padding:11px 14px;background:#111;color:white;font-weight:700}
+button.secondary{background:white;color:#111;border-color:#bbb}button:disabled{opacity:.45;cursor:not-allowed}.wide{width:100%}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f2f2f2;padding:12px;border-radius:8px}.stat strong{display:block;font-size:25px}.stat span{font-size:10px;color:#777}
+.list{border-top:1px solid #eee}.item{display:flex;justify-content:space-between;gap:10px;padding:11px 2px;border-bottom:1px solid #eee}.item small{display:block;color:#777}
+.notice{font-size:13px;background:#f2f2f2;padding:11px;border-radius:8px;color:#555;margin-top:13px}.now{background:#111;color:white;border-radius:10px;padding:16px;margin:14px 0}
+.now strong{display:block;font-size:38px}.toast{display:none;position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:white;padding:12px 17px;border-radius:8px;max-width:90vw;z-index:5}
+.toast.show{display:block}.hidden{display:none!important}.empty{padding:18px;text-align:center;color:#888;font-size:13px}
+footer{max-width:980px;margin:0 auto;padding:0 18px 24px;color:#888;font-size:12px}a{color:#444}
+@media(max-width:700px){.grid{grid-template-columns:1fr}header{padding:14px 18px}}
+
+/* Visual refresh: original monochrome palette */
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;line-height:1.5}
+header{padding-top:20px;padding-bottom:20px}.brand{letter-spacing:-.7px}.brand .pill{margin-left:8px;vertical-align:middle;letter-spacing:0;font-weight:600}
+main{margin:48px auto 24px}.hero{margin-bottom:32px}.hero h1{font-size:clamp(34px,6vw,54px);letter-spacing:-.045em;font-weight:800}.hero p{margin:12px 0 0}.eyebrow{letter-spacing:2px}
+.grid{gap:22px;align-items:start}.card{padding:26px;border-radius:20px;box-shadow:0 4px 18px #11111108}.card h2{font-size:21px;letter-spacing:-.5px}.sub{line-height:1.6}
+.field{margin:18px 0}.field input,.field select{height:49px;border-radius:10px}.field input:focus,.field select:focus{outline:2px solid #111;outline-offset:2px}
+button{min-height:44px;border-radius:10px;font:inherit;font-size:14px;font-weight:700;transition:background .15s,transform .15s}button:not(:disabled):hover{background:#444}button.secondary:not(:disabled):hover{background:#eee}button:focus-visible,a:focus-visible{outline:2px solid #777;outline-offset:3px}button:not(:disabled):active{transform:translateY(1px)}
+.stats{gap:9px}.stat{padding:15px 10px;border-radius:12px;min-width:0}.stat strong{font-size:clamp(18px,3vw,28px);overflow-wrap:anywhere;letter-spacing:-1px}.stat span{font-weight:650;letter-spacing:.35px}.item{align-items:center;padding:15px 2px}.item>div{min-width:0;overflow-wrap:anywhere}.notice{border-radius:12px;padding:15px}.now{border-radius:15px;padding:23px}.now strong{font-size:48px;letter-spacing:-2px}.now span{font-size:11px;letter-spacing:1.5px}.toast{box-shadow:0 6px 24px #11111122}.call-specific{flex-shrink:0;min-height:38px;padding:8px 12px;font-size:12px}#login{max-width:480px;margin:0 auto 24px}#myticket{padding:22px;text-align:center}#mytoken{display:block;letter-spacing:-1px}footer{line-height:1.6}
+@media(max-width:700px){main{margin-top:28px}.hero{margin-bottom:24px}.card{padding:19px;margin-bottom:0}.grid{gap:16px}footer{margin-top:24px}header{padding:15px 18px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+
+#panel{display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px}.side{background:white;border:1px solid #ddd;border-radius:18px;padding:12px;align-self:start;position:sticky;top:15px}.side button{display:block;width:100%;text-align:left;margin:4px 0;background:white;color:#111;border-color:transparent}.side button.active{background:#111;color:white}.side button:not(.active):hover{background:#eee}.workspace{min-width:0}.workspace .grid{grid-template-columns:1fr}.history{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:10px;border-bottom:1px solid #ddd;white-space:nowrap}.bar{height:8px;background:#111;border-radius:4px;min-width:1px}.section-title{margin-top:0}.session-label{font-size:13px;color:#555}main{max-width:1180px}@media(max-width:700px){#panel{grid-template-columns:1fr}.side{position:static;display:flex;overflow:auto;gap:5px}.side button{width:auto;white-space:nowrap}.workspace .grid{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><div class="brand">◼ QueueFlow <span class="pill">Staff</span></div><a href="./index.html">Customer portal</a></header>
+<main><div class="hero"><div class="eyebrow">STAFF CONTROL PANEL</div><h1>Manage the queue.</h1><p class="muted">Sign in with your staff account to access counter controls.</p></div>
+<section class="card" id="login"><h2>Staff sign in</h2><p class="sub">Use the staff email and password created in Supabase Authentication.</p>
+  <div class="field"><label for="email">STAFF EMAIL</label><input id="email" type="email" autocomplete="username" placeholder="staff email"></div>
+  <div class="field"><label for="password">PASSWORD</label><input id="password" type="password" autocomplete="current-password" placeholder="Password"></div>
+  <button class="wide" id="signin">Sign in</button><p id="loginmsg" class="notice hidden"></p>
+</section>
+<section id="panel" class="hidden"><nav class="side" aria-label="Staff navigation"><button data-page="dashboard" class="active">Dashboard</button><button data-page="queuepage">Queue</button><button data-page="analytics">Analytics</button><button data-page="sessions">Sessions</button><button data-page="services">Services</button><button data-page="account">Account</button></nav><div class="workspace"><div id="dashboard" class="page card"><h2>Dashboard overview</h2><p id="activeSession" class="session-label"></p><div id="overview"></div><p class="notice">Traffic counts represent generated tokens, not physical footfall.</p></div><div id="queuepage" class="page hidden"><div class="grid">
+<section class="card"><h2>Counter controls</h2><p class="sub" id="staffwho"></p>
+  <div class="stats"><div class="stat"><strong id="sw">0</strong><span>WAITING</span></div><div class="stat"><strong id="sd">0</strong><span>COMPLETED</span></div><div class="stat"><strong id="total">0</strong><span>TOTAL</span></div></div>
+  <div class="now"><span>CURRENTLY SERVING</span><strong id="current">—</strong><small id="currentname">No active token</small></div>
+  <button class="wide" id="call">Call next token</button><button class="secondary wide" id="recall" style="margin-top:8px">Recall current token</button>
+  <button class="secondary wide" id="complete" style="margin-top:8px">Complete current token</button><button class="secondary wide" id="logout" style="margin-top:16px">Sign out</button>
+</section>
+<section class="card"><h2>Waiting queue</h2><p class="sub">Call the next customer or select any waiting token whose order is ready.</p><div id="staffqueue" class="list"><div class="empty">Loading…</div></div></section>
+</div></div><section id="analytics" class="page card hidden"><h2>Daily traffic</h2><p class="sub">All recorded tokens · India time</p><div id="days" class="history"></div><h2>Service demand</h2><div id="demand"></div><h2>Hourly traffic (all days)</h2><div id="hours"></div></section><section id="sessions" class="page card hidden"><h2>Queue sessions</h2><p class="sub">Close the current session after all active tokens are resolved.</p><div class="field"><label for="sessionName">DAY / SHIFT NAME</label><input id="sessionName" maxlength="80" placeholder="Morning shift"></div><button id="startSession">Start session</button> <button id="closeSession" class="secondary">Close session</button><h2 style="margin-top:24px">Session history</h2><div id="sessionHistory" class="history"></div></section><section id="services" class="page card hidden"><h2>Manage services</h2><p class="sub">Removed services are hidden from customers; past records remain.</p><div class="field"><label for="serviceName">SERVICE NAME</label><input id="serviceName" maxlength="60" placeholder="New service"></div><button id="addService">Add service</button><div id="serviceList" class="list"></div></section><section id="account" class="page card hidden"><h2>Staff account</h2><p id="accountEmail"></p><button id="accountLogout" class="secondary">Sign out</button></section></div></section></main><footer>Protected staff portal · Staff actions are validated by Supabase authentication and database policies.</footer>
+<div class="toast" id="toast"></div><script>
+(()=> {
+ const cfg=window.QUEUEFLOW_CONFIG;const sb=supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_KEY);const $=id=>document.getElementById(id);
+ function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2800);}
+ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ async function refresh(){
+   if($('panel').classList.contains('hidden'))return;
+   const session=await sb.from('queue_sessions').select('id,label').is('closed_at',null).maybeSingle();
+   if(session.error){toast(session.error.message);return;}
+   const {data,error}=session.data?await sb.from('tickets').select('id,token_number,customer_name,service,status,created_at').eq('session_id',session.data.id).order('created_at'):{data:[],error:null};
+   $('activeSession').textContent=session.data?'Active session: '+session.data.label:'No active session';
+   $('startSession').disabled=!!session.data;$('closeSession').disabled=!session.data;
+   if(error){toast(error.message);return;}
+   const a=data||[],w=a.filter(t=>t.status==='waiting'),d=a.filter(t=>t.status==='completed'),s=a.find(t=>t.status==='serving');
+   $('overview').innerHTML=`<div class="stats"><div class="stat"><strong>${a.length}</strong><span>TOTAL</span></div><div class="stat"><strong>${w.length}</strong><span>WAITING</span></div><div class="stat"><strong>${d.length}</strong><span>COMPLETED</span></div></div><p>Cancelled: ${a.filter(t=>t.status==='cancelled').length}</p>`;$('call').disabled=!session.data||!!s||!w.length;$('complete').disabled=!s;$('recall').disabled=!s; $('sw').textContent=w.length;$('sd').textContent=d.length;$('total').textContent=a.length;
+   $('current').textContent=s?s.token_number:'—';$('currentname').textContent=s?s.customer_name+' · '+s.service:'No active token';
+   $('staffqueue').innerHTML=w.length?w.map(t=>`<div class="item"><div><b>${esc(t.token_number)} · ${esc(t.customer_name)}</b><small>${esc(t.service)}</small></div><button type="button" class="secondary call-specific" data-ticket="${esc(t.id)}" ${s?'disabled':''}>Call token</button></div>`).join(''):'<div class="empty">No waiting tokens.</div>';
+ }
+ async function verify(){
+   const {data:{user}}=await sb.auth.getUser();
+   if(!user){$('login').classList.remove('hidden');$('panel').classList.add('hidden');return;}
+   const {data,error}=await sb.from('staff_users').select('user_id,active').eq('user_id',user.id).eq('active',true).maybeSingle();
+   if(error||!data){await sb.auth.signOut();$('loginmsg').textContent='This account is not authorized for staff access. Ask the administrator to activate it.';$('loginmsg').classList.remove('hidden');return;}
+   $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('staffwho').textContent='Signed in as '+user.email;$('accountEmail').textContent=user.email;await refresh();await loadExtras();
+ }
+ $('signin').onclick=async()=>{
+   const email=$('email').value.trim(),password=$('password').value;
+   if(!email||!password){toast('Enter your email and password.');return;}
+   $('signin').disabled=true;const {error}=await sb.auth.signInWithPassword({email,password});$('signin').disabled=false;
+   if(error){$('loginmsg').textContent=error.message;$('loginmsg').classList.remove('hidden');return;}
+   $('loginmsg').classList.add('hidden');await verify();
+ };
+ async function action(name,args){
+   const {error}=await sb.rpc(name,args);if(error)toast(error.message);else toast('Queue updated');await refresh();await loadExtras();
+ }
+ $('staffqueue').addEventListener('click',async e=>{
+   const button=e.target.closest('button[data-ticket]');
+   if(!button || button.disabled)return;
+   button.disabled=true;
+   try{await action('staff_call_token',{p_ticket_id:button.dataset.ticket});}finally{button.disabled=false;}
+ });
+ $('call').onclick=()=>action('staff_call_next');$('recall').onclick=()=>action('staff_recall_current');$('complete').onclick=()=>action('staff_complete_current');
+ function table(headers,rows){return '<table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+ function bars(rows,key){const max=Math.max(1,...rows.map(r=>Number(r.total)));return rows.map(r=>`<div class="item"><div style="flex:1">${esc(r[key])}<div class="bar" style="width:${100*Number(r.total)/max}%"></div></div><b>${esc(r.total)}</b></div>`).join('')||'<p>No records.</p>';}
+ async function loadExtras(){
+ if($('panel').classList.contains('hidden'))return;
+ const [a,b]=await Promise.all([sb.rpc('staff_analytics'),sb.from('queue_services').select('name,active').order('name')]);
+ if(a.error){toast(a.error.message);}else{const x=a.data;$('days').innerHTML=table(['Date','Tokens','Completed','Cancelled'],x.days.map(r=>[r.day,r.total,r.completed,r.cancelled]));$('demand').innerHTML=bars(x.services,'service');$('hours').innerHTML=bars(x.hours.map(r=>({...r,hour:String(r.hour).padStart(2,'0')+':00'})),'hour');$('sessionHistory').innerHTML=table(['Session','Opened (IST)','Status','Tokens','Completed','Cancelled'],x.sessions.map(r=>[r.label,new Date(r.opened_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}),r.closed_at?'Closed':'Open',r.total,r.completed,r.cancelled]));}
+ if(b.error){toast(b.error.message);}else{$('serviceList').innerHTML=b.data.map(r=>`<div class="item"><div>${esc(r.name)}<small>${r.active?'Active':'Removed'}</small></div><button class="secondary" data-service="${esc(r.name)}" data-active="${!r.active}">${r.active?'Remove':'Restore'}</button></div>`).join('');}
+ }
+ document.querySelector('.side').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b)return;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('hidden',p.id!==b.dataset.page));document.querySelectorAll('.side button').forEach(x=>x.classList.toggle('active',x===b));refresh();loadExtras();});
+ async function manage(name,args){const {error}=await sb.rpc(name,args);toast(error?error.message:'Saved');await refresh();await loadExtras();return !error;}
+ $('startSession').onclick=()=>manage('staff_session',{p_label:$('sessionName').value,p_close:false});
+ $('closeSession').onclick=()=>{if(confirm('Close this session? Historical records will be retained.'))manage('staff_session',{p_label:'',p_close:true});};
+ $('addService').onclick=async()=>{if(await manage('staff_service',{p_name:$('serviceName').value,p_active:true}))$('serviceName').value='';};
+ $('serviceList').onclick=e=>{const b=e.target.closest('[data-service]');if(b)manage('staff_service',{p_name:b.dataset.service,p_active:b.dataset.active==='true'});};
+ $('accountLogout').onclick=()=>$('logout').click();
+ $('logout').onclick=async()=>{await sb.auth.signOut();location.reload();};
+ sb.auth.onAuthStateChange(()=>setTimeout(verify,0));
+ sb.channel('staff-tickets').on('postgres_changes',{event:'*',schema:'public',table:'tickets'},refresh).subscribe();
+ verify();setInterval(()=>{if(!$('panel').classList.contains('hidden'))refresh();},7000);
+})();
+</script></body></html>
